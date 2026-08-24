@@ -47,6 +47,9 @@ services:
       EXECUTIONS_DATA_PRUNE: "true"
       EXECUTIONS_DATA_MAX_AGE: 168
       N8N_METRICS: "false"
+      EXECUTIONS_MODE: queue
+      QUEUE_BULL_REDIS_HOST: redis
+      QUEUE_BULL_REDIS_PORT: 6379
     volumes:
       - n8n_platform_data:/home/node/.n8n
       - ./n8n/workflows:/workflows
@@ -54,7 +57,7 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
-    command: /bin/sh -c "n8n start --tunnel"
+    command: n8n start
 
   # ========================
   # Backend API (Express + Prisma)
@@ -100,10 +103,15 @@ services:
       DB_TYPE: postgresdb
       DB_POSTGRESDB_HOST: postgres
       DB_POSTGRESDB_PORT: 5432
-      DB_POSTGRESDB_DATABASE: n8n_worker
+      # Worker must share the same database as the main instance in queue mode
+      DB_POSTGRESDB_DATABASE: n8n_platform
       DB_POSTGRESDB_USER: ${DB_USER:-n8n_user}
       DB_POSTGRESDB_PASSWORD: ${DB_PASSWORD:-changeme}
       N8N_ENCRYPTION_KEY: ${N8N_ENCRYPTION_KEY:?required}
+      EXECUTIONS_MODE: queue
+      QUEUE_BULL_REDIS_HOST: redis
+      QUEUE_BULL_REDIS_PORT: 6379
+      OFFLOAD_MANUAL_EXECUTIONS_TO_WORKERS: "true"
       EXECUTIONS_DATA_PRUNE: "true"
       EXECUTIONS_DATA_MAX_AGE: 168
     volumes:
@@ -111,7 +119,7 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
-    command: /bin/sh -c "n8n worker"
+    command: n8n worker
 
 volumes:
   postgres_data:
