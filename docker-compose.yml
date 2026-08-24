@@ -1,0 +1,119 @@
+version: '3.8'
+
+services:
+  # ========================
+  # PostgreSQL Database
+  # ========================
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${DB_USER:-n8n_user}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-changeme}
+      POSTGRES_DB: ${DB_NAME:-n8n_multivendor}
+    ports:
+      - "${DB_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./db/init:/docker-entrypoint-initdb.d
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-n8n_user}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ========================
+  # n8n - Main Instance (Platform Owner)
+  # ========================
+  n8n-platform:
+    image: n8nio/n8n:latest
+    restart: unless-stopped
+    ports:
+      - "${N8N_PORT:-5678}:5678"
+    environment:
+      N8N_HOST: ${N8N_HOST:-localhost}
+      N8N_PORT: 5678
+      N8N_PROTOCOL: ${N8N_PROTOCOL:-http}
+      N8N_ENCRYPTION_KEY: ${N8N_ENCRYPTION_KEY:?required}
+      DB_TYPE: postgresdb
+      DB_POSTGRESDB_HOST: postgres
+      DB_POSTGRESDB_PORT: 5432
+      DB_POSTGRESDB_DATABASE: n8n_platform
+      DB_POSTGRESDB_USER: ${DB_USER:-n8n_user}
+      DB_POSTGRESDB_PASSWORD: ${DB_PASSWORD:-changeme}
+      N8N_MULTI_TENANCY_ENABLED: "true"
+      N8N_OWNER_EMAIL: ${OWNER_EMAIL:-admin@platform.com}
+      N8N_OWNER_PASSWORD: ${OWNER_PASSWORD:-changeme123}
+      EXECUTIONS_DATA_PRUNE: "true"
+      EXECUTIONS_DATA_MAX_AGE: 168
+      N8N_METRICS: "false"
+    volumes:
+      - n8n_platform_data:/home/node/.n8n
+      - ./n8n/workflows:/workflows
+      - ./n8n/credentials:/credentials
+    depends_on:
+      postgres:
+        condition: service_healthy
+    command: /bin/sh -c "n8n start --tunnel"
+
+  # ========================
+  # Backend API (Express + Prisma)
+  # ========================
+  api:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    ports:
+      - "${API_PORT:-3000}:3000"
+    environment:
+      NODE_ENV: ${NODE_ENV:-production}
+      DATABASE_URL: postgresql://${DB_USER:-n8n_user}:${DB_PASSWORD:-changeme}@postgres:5432/${DB_NAME:-n8n_multivendor}
+      JWT_SECRET: ${JWT_SECRET:?required}
+      N8N_WEBHOOK_URL: http://n8n-platform:5678
+      REDIS_URL: redis://redis:6379
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_started
+
+  # ========================
+  # Redis (Queue / Cache)
+  # ========================
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    volumes:
+      - redis_data:/data
+
+  # ========================
+  # n8n Worker (for vendor workflows)
+  # ========================
+  n8n-worker:
+    image: n8nio/n8n:latest
+    restart: unless-stopped
+    environment:
+      DB_TYPE: postgresdb
+      DB_POSTGRESDB_HOST: postgres
+      DB_POSTGRESDB_PORT: 5432
+      DB_POSTGRESDB_DATABASE: n8n_worker
+      DB_POSTGRESDB_USER: ${DB_USER:-n8n_user}
+      DB_POSTGRESDB_PASSWORD: ${DB_PASSWORD:-changeme}
+      N8N_ENCRYPTION_KEY: ${N8N_ENCRYPTION_KEY:?required}
+      EXECUTIONS_DATA_PRUNE: "true"
+      EXECUTIONS_DATA_MAX_AGE: 168
+    volumes:
+      - n8n_worker_data:/home/node/.n8n
+    depends_on:
+      postgres:
+        condition: service_healthy
+    command: /bin/sh -c "n8n worker"
+
+volumes:
+  postgres_data:
+  n8n_platform_data:
+  n8n_worker_data:
+  redis_data:
