@@ -71,6 +71,7 @@ services:
       DATABASE_URL: postgresql://${DB_USER:-n8n_user}:${DB_PASSWORD:-changeme}@postgres:5432/${DB_NAME:-n8n_multivendor}
       JWT_SECRET: ${JWT_SECRET:?required}
       N8N_WEBHOOK_URL: http://n8n-platform:5678
+      N8N_CALLBACK_SECRET: ${N8N_CALLBACK_SECRET:-dev-callback-secret-change-me}
       REDIS_URL: redis://redis:6379
     depends_on:
       postgres:
