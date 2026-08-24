@@ -1,0 +1,136 @@
+{
+  "name": "Order Processing Pipeline",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "webhookId": "order-processing",
+        "options": {}
+      },
+      "id": "order-webhook",
+      "name": "Order Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [250, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "number": [],
+          "string": [
+            { "value1": "={{ $json.payload.event }}", "operation": "equal", "value2": "order.created" }
+          ]
+        }
+      },
+      "id": "check-event",
+      "name": "Check Event Type",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [450, 200]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "number": [
+            { "value1": "={{ $json.payload.payload.order.grandTotal }}", "operation": "largerEqual", "value2": 10000 }
+          ],
+          "string": []
+        }
+      },
+      "id": "high-value",
+      "name": "High Value Order?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [650, 100]
+    },
+    {
+      "parameters": {
+        "email": "={{ $json.payload.payload.order.customer.email }}",
+        "subject": "=تم تأكيد الطلب #{{ $json.payload.payload.order.orderNumber }}",
+        "htmlBody": "<h2>تم تأكيد طلبك</h2>\n<p>رقم الطلب: <strong>{{ $json.payload.payload.order.orderNumber }}</strong></p>\n<p>الإجمالي: {{ $json.payload.payload.order.grandTotal }} {{ $json.payload.payload.order.currency }}</p>\n<h3>المنتجات:</h3>\n{{ $json.payload.payload.order.items.map(item => '<p>- ' + item.nameAr + ' (x' + item.quantity + ') ' + item.totalPrice + ' SAR</p>').join('') }}"
+      },
+      "id": "customer-email",
+      "name": "Send Customer Confirmation",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 1,
+      "position": [850, 200]
+    },
+    {
+      "parameters": {
+        "email": "={{ $json.payload.payload.order.vendor.email || $env.OWNER_EMAIL }}",
+        "subject": "=طلب جديد #{{ $json.payload.payload.order.orderNumber }}",
+        "htmlBody": "<h2>طلب جديد يستوجب المراجعة</h2>\n<p>رقم الطلب: <strong>{{ $json.payload.payload.order.orderNumber }}</strong></p>\n<p>قيمة الطلب: {{ $json.payload.payload.order.grandTotal }} {{ $json.payload.payload.order.currency }}</p>"
+      },
+      "id": "vendor-notify",
+      "name": "Notify Vendor",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 1,
+      "position": [850, 0]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $env.TELEGRAM_CHAT_ID }}",
+        "text": "🛒 طلب عالي القيمة!\nرقم: {{ $json.payload.payload.order.orderNumber }}\nالقيمة: {{ $json.payload.payload.order.grandTotal }} {{ $json.payload.payload.order.currency }}"
+      },
+      "id": "telegram-alert",
+      "name": "Telegram Alert (High Value)",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1,
+      "position": [850, -100]
+    },
+    {
+      "parameters": {
+        "url": "={{ $env.API_URL }}/api/v1/webhooks/n8n/callback",
+        "options": {},
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            { "name": "vendorId", "value": "={{ $json.payload.payload.order.vendorId }}" },
+            { "name": "event", "value": "order.processed" },
+            { "name": "orderId", "value": "={{ $json.payload.payload.order.id }}" }
+          ]
+        }
+      },
+      "id": "api-callback",
+      "name": "API Callback",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1050, 200]
+    }
+  ],
+  "connections": {
+    "Order Webhook": {
+      "main": [
+        [
+          { "node": "Check Event Type", "type": "main", "index": 0 }
+        ]
+      ]
+    },
+    "Check Event Type": {
+      "main": [
+        [
+          { "node": "High Value Order?", "type": "main", "index": 0 }
+        ],
+        []
+      ]
+    },
+    "High Value Order?": {
+      "main": [
+        [
+          { "node": "Telegram Alert (High Value)", "type": "main", "index": 0 },
+          { "node": "Notify Vendor", "type": "main", "index": 0 }
+        ],
+        [
+          { "node": "Send Customer Confirmation", "type": "main", "index": 0 }
+        ]
+      ]
+    },
+    "Send Customer Confirmation": {
+      "main": [
+        [
+          { "node": "API Callback", "type": "main", "index": 0 }
+        ]
+      ]
+    }
+  }
+}

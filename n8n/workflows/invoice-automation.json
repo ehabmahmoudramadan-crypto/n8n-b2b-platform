@@ -1,0 +1,68 @@
+{
+  "name": "Invoice & Zakat Automation",
+  "nodes": [
+    {
+      "parameters": {
+        "webhookId": "invoice-automation",
+        "options": {}
+      },
+      "id": "invoice-webhook",
+      "name": "Invoice Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [250, 300]
+    },
+    {
+      "parameters": {
+        "operation": "htmlToPdf",
+        "html": "<html dir='rtl'><head><meta charset='UTF-8'><style>body{font-family:'Arial',sans-serif;padding:40px}h1{color:#333}table{width:100%;border-collapse:collapse}th,td{padding:10px;text-align:right;border-bottom:1px solid #ddd}.total{font-size:20px;font-weight:bold}.header{display:flex;justify-content:space-between}</style></head><body><div class='header'><div><h1>فاتورة ضريبية</h1><p>{{ $json.payload.payload.invoice.invoiceNumber }}</p></div><div><p>{{ $json.payload.payload.vendor.companyName }}</p><p>الرقم الضريبي: {{ $json.payload.payload.vendor.taxNumber }}</p></div></div><table><tr><th>المنتج</th><th>الكمية</th><th>سعر الوحدة</th><th>الإجمالي</th></tr>{{ $json.payload.payload.order.items.map(item => '<tr><td>' + item.nameAr + '</td><td>' + item.quantity + '</td><td>' + item.unitPrice + '</td><td>' + item.totalPrice + '</td></tr>').join('') }}</table><hr><p class='total'>الإجمالي: {{ $json.payload.payload.invoice.totalWithTax }} {{ $json.payload.payload.invoice.currency }}</p><p>شامل ضريبة القيمة المضافة 15%</p></body></html>"
+      },
+      "id": "pdf-gen",
+      "name": "Generate PDF Invoice",
+      "type": "n8n-nodes-base.html",
+      "typeVersion": 1,
+      "position": [500, 300]
+    },
+    {
+      "parameters": {
+        "email": "={{ $json.payload.payload.customer.email }}",
+        "subject": "=الفاتورة #{{ $json.payload.payload.invoice.invoiceNumber }}",
+        "htmlBody": "<p>السلام عليكم</p><p>مرفق فاتورتكم رقم {{ $json.payload.payload.invoice.invoiceNumber }}.</p><p>تاريخ الاستحقاق: {{ $json.payload.payload.invoice.dueDate }}</p>",
+        "attachments": {
+          "values": [
+            {
+              "type": "pdfData",
+              "value": "={{ $json.data }}"
+            }
+          ]
+        }
+      },
+      "id": "email-invoice",
+      "name": "Email Invoice to Customer",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 1,
+      "position": [750, 300]
+    },
+    {
+      "parameters": {
+        "url": "={{ $env.API_URL }}/api/v1/invoices/{{ $json.payload.payload.invoice.id }}/mark-sent"
+      },
+      "id": "mark-sent",
+      "name": "Mark Invoice as Issued",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [950, 300]
+    }
+  ],
+  "connections": {
+    "Invoice Webhook": {
+      "main": [[{ "node": "Generate PDF Invoice", "type": "main", "index": 0 }]]
+    },
+    "Generate PDF Invoice": {
+      "main": [[{ "node": "Email Invoice to Customer", "type": "main", "index": 0 }]]
+    },
+    "Email Invoice to Customer": {
+      "main": [[{ "node": "Mark Invoice as Issued", "type": "main", "index": 0 }]]
+    }
+  }
+}

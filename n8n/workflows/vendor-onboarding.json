@@ -1,0 +1,101 @@
+{
+  "name": "Vendor Onboarding Automation",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "webhook-trigger",
+      "name": "Vendor Onboarding Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [250, 300],
+      "webhookId": "vendor-onboarding"
+    },
+    {
+      "parameters": {
+        "operation": "create",
+        "email": "={{ $json.payload.vendor.email }}",
+        "subject": "=مرحباً بك في المنصة - {{ $json.payload.vendor.companyName }}",
+        "htmlBody": "<h2>مرحباً بك في منصة B2B</h2>\n<p>شكراً لتسجيلك في المنصة متعددة التجار.</p>\n<p>بيانات تاجر:</p>\n<ul>\n<li>الاسم: {{ $json.payload.vendor.companyName }}</li>\n<li>البريد: {{ $json.payload.vendor.email }}</li>\n<li>التصنيف: {{ $json.payload.tier || 'basic' }}</li>\n</ul>\n<p>يمكنك الآن تسجيل الدخول وبدء إدارة متجرك.</p>"
+      },
+      "id": "send-email",
+      "name": "Send Welcome Email",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 1,
+      "position": [500, 300]
+    },
+    {
+      "parameters": {
+        "url": "={{ $env.API_URL }}/api/v1/webhooks/n8n/callback",
+        "options": {},
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            { "name": "vendorId", "value": "={{ $json.payload.vendor.id }}" },
+            { "name": "event", "value": "vendor.onboarded" },
+            { "name": "status", "value": "success" }
+          ]
+        }
+      },
+      "id": "callback-api",
+      "name": "Notify Backend API",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [750, 300]
+    },
+    {
+      "parameters": {
+        "type": "IF",
+        "conditions": {
+          "number": [],
+          "string": [
+            { "value1": "={{ $json.payload.vendor.status }}", "operation": "equal", "value2": "active" }
+          ]
+        }
+      },
+      "id": "check-status",
+      "name": "Check Vendor Status",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [500, 100]
+    },
+    {
+      "parameters": {
+        "name": "vendor-api-key",
+        "value": "={{ $json.payload.vendor.apiKey }}",
+        "notesInDatabase": false,
+        "type": "apiKey"
+      },
+      "id": "store-creds",
+      "name": "Store Vendor Credentials",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 2,
+      "position": [750, 100]
+    }
+  ],
+  "connections": {
+    "Vendor Onboarding Webhook": {
+      "main": [
+        [
+          { "node": "Check Vendor Status", "type": "main", "index": 0 }
+        ]
+      ]
+    },
+    "Check Vendor Status": {
+      "main": [
+        [
+          { "node": "Send Welcome Email", "type": "main", "index": 0 }
+        ],
+        [
+          { "node": "Send Welcome Email", "type": "main", "index": 0 }
+        ]
+      ]
+    },
+    "Send Welcome Email": {
+      "main": [
+        [
+          { "node": "Notify Backend API", "type": "main", "index": 0 }
+        ]
+      ]
+    }
+  }
+}

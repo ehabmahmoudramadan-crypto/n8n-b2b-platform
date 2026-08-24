@@ -1,0 +1,140 @@
+{
+  "name": "Multi-Features Automation Hub",
+  "nodes": [
+    {
+      "parameters": { "webhookId": "multi-features" },
+      "id": "main-webhook",
+      "name": "Main Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [250, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            { "value1": "={{ $json.event }}", "operation": "equal", "value2": "payment.received" },
+            { "value1": "={{ $json.event }}", "operation": "equal", "value2": "order.shipped" },
+            { "value1": "={{ $json.event }}", "operation": "equal", "value2": "stock.low" },
+            { "value1": "={{ $json.event }}", "operation": "equal", "value2": "rfq.received" }
+          ]
+        },
+        "combination": "ANY"
+      },
+      "id": "event-router",
+      "name": "Event Router",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 2,
+      "position": [450, 300]
+    },
+    {
+      "parameters": {
+        "url": "={{ $env.WHATSAPP_API_URL }}/send",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            { "name": "to", "value": "={{ $json.payload.customer.phone }}" },
+            { "name": "message", "value": "=تم تأكيد دفعتك بقيمة {{ $json.payload.payment.amount }} SAR للطلب {{ $json.payload.order.orderNumber }}" }
+          ]
+        }
+      },
+      "id": "whatsapp-payment",
+      "name": "WhatsApp: Payment Confirmation",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [700, 100]
+    },
+    {
+      "parameters": {
+        "url": "={{ $env.SMSA_API_URL }}/create-shipment",
+        "sendBody": true,
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "bodyParameters": {
+          "parameters": [
+            { "name": "orderId", "value": "={{ $json.payload.order.id }}" },
+            { "name": "address", "value": "={{ $json.payload.order.address }}" },
+            { "name": "customerName", "value": "={{ $json.payload.order.customer.companyName }}" }
+          ]
+        }
+      },
+      "id": "smsa-ship",
+      "name": "SMSA: Create Shipment",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [700, 300]
+    },
+    {
+      "parameters": {
+        "htmlBody": "<h2>تنبيه مخزون منخفض</h2>\n<p>المنتج: {{ $json.payload.product.nameAr }}</p>\n<p>الكمية المتبقية: {{ $json.payload.inventory.quantity }}</p>\n<p>الحد الأدنى: {{ $json.payload.inventory.minAlert }}</p>",
+        "subject": "=تنبيه مخزون: {{ $json.payload.product.nameAr }}",
+        "email": "={{ $env.OWNER_EMAIL }}"
+      },
+      "id": "stock-alert-email",
+      "name": "Email: Low Stock Alert",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 1,
+      "position": [700, 500]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [{"value1": "={{ $json.payload.customer.tier }}", "operation": "equal", "value2": "premium"}]
+        }
+      },
+      "id": "check-customer-tier",
+      "name": "Premium Customer?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [700, -100]
+    },
+    {
+      "parameters": {
+        "name": "send_discount_code",
+        "value": "={{ 'DISC-' + Math.random().toString(36).substring(2,8).toUpperCase() }}",
+        "notesInDatabase": false
+      },
+      "id": "discount-gen",
+      "name": "Generate Discount Code",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 2,
+      "position": [900, -100]
+    },
+    {
+      "parameters": {
+        "url": "={{ $env.WHATSAPP_API_URL }}/send",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            { "name": "to", "value": "={{ $json.payload.customer.phone }}" },
+            { "name": "message", "value": "=شكراً لولائك! كود خصم خاص: {{ $json.DISC }}" }
+          ]
+        }
+      },
+      "id": "whatsapp-discount",
+      "name": "WhatsApp: VIP Discount",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1100, -100]
+    }
+  ],
+  "connections": {
+    "Main Webhook": {
+      "main": [[{"node": "Event Router", "type": "main", "index": 0}]]
+    },
+    "Event Router": {
+      "main": [
+        [{"node": "Premium Customer?", "type": "main", "index": 0}],
+        [{"node": "WhatsApp: Payment Confirmation", "type": "main", "index": 0}],
+        [{"node": "SMSA: Create Shipment", "type": "main", "index": 0}],
+        [{"node": "Email: Low Stock Alert", "type": "main", "index": 0}]
+      ]
+    },
+    "Premium Customer?": {
+      "main": [[{"node": "Generate Discount Code", "type": "main", "index": 0}], []]
+    },
+    "Generate Discount Code": {
+      "main": [[{"node": "WhatsApp: VIP Discount", "type": "main", "index": 0}]]
+    }
+  }
+}
