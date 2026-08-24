@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>منصة B2B - بوابة التجار</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <!-- Loading Screen -->
+  <div class="loading-screen" id="loadingScreen">
+    <div class="loader-brand">منصة <span>B2B</span></div>
+    <div class="loader-subtitle">منصة متعددة التجار للبيع بالجملة</div>
+    <div class="loader-ring"></div>
+  </div>
+
+  <div class="login-page" id="loginPage" style="opacity:0;transition:opacity .4s ease">
+    <div class="login-container">
+      <div class="login-header">
+        <div class="logo">منصة <span>B2B</span></div>
+        <p>منصة متعددة التجار للبيع بالجملة</p>
+      </div>
+      <div class="login-body">
+        <div id="alert" class="alert"></div>
+
+        <!-- Login Form -->
+        <form id="loginForm">
+          <div class="form-group">
+            <label>البريد الإلكتروني</label>
+            <input type="email" id="loginEmail" placeholder="admin@vendor.com" value="admin@vendor.com" required>
+          </div>
+          <div class="form-group">
+            <label>كلمة المرور</label>
+            <div class="password-wrapper">
+              <input type="password" id="loginPassword" placeholder="••••••••" value="demo123" required>
+              <button type="button" class="toggle-password" onclick="togglePass('loginPassword')">👁</button>
+            </div>
+          </div>
+          <button type="submit" class="btn btn-primary btn-lg btn-block">تسجيل الدخول</button>
+          <div class="auth-links">
+            ليس لديك حساب؟ <a href="#" onclick="showRegister()">تسجيل تاجر جديد</a>
+          </div>
+        </form>
+
+        <!-- Register Form -->
+        <form id="registerForm" style="display:none">
+          <div class="form-row">
+            <div class="form-group">
+              <label>اسم الشركة</label>
+              <input type="text" id="regCompany" placeholder="الشركة التقنية" required>
+            </div>
+            <div class="form-group">
+              <label>البريد الإلكتروني</label>
+              <input type="email" id="regEmail" placeholder="vendor@company.com" required>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>رقم السجل التجاري</label>
+              <input type="text" id="regCR" placeholder="CR1234567890">
+            </div>
+            <div class="form-group">
+              <label>الرقم الضريبي</label>
+              <input type="text" id="regTax" placeholder="TX310987654321">
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>رقم الجوال</label>
+              <input type="tel" id="regPhone" placeholder="+966500000001">
+            </div>
+            <div class="form-group">
+              <label>كلمة المرور</label>
+              <div class="password-wrapper">
+                <input type="password" id="regPassword" placeholder="••••••••" required>
+                <button type="button" class="toggle-password" onclick="togglePass('regPassword')">👁</button>
+              </div>
+            </div>
+          </div>
+          <button type="submit" class="btn btn-primary btn-lg btn-block">تسجيل حساب جديد</button>
+          <div class="auth-links">
+            لديك حساب بالفعل؟ <a href="#" onclick="showLogin()">تسجيل الدخول</a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/mock-api.js"></script>
+  <script src="js/auth.js"></script>
+  <script>
+    window.addEventListener('load', function() {
+      setTimeout(function() {
+        document.getElementById('loadingScreen').classList.add('hidden');
+        document.getElementById('loginPage').style.opacity = '1';
+      }, 600);
+    });
+  </script>
+</body>
+</html>
