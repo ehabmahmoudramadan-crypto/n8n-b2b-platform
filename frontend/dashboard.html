@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>منصة B2B - لوحة التحكم</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <!-- Loading Screen -->
+  <div class="loading-screen" id="loadingScreen">
+    <div class="loader-brand">منصة <span>B2B</span></div>
+    <div class="loader-subtitle">جارٍ تحميل لوحة التحكم...</div>
+    <div class="loader-ring"></div>
+  </div>
+
+  <div class="dashboard" id="dashboardRoot" style="opacity:0;transition:opacity .4s ease">
+    <!-- Sidebar Overlay (mobile) -->
+    <div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-brand">
+        <div class="brand-icon">B</div>
+        <div>
+          <h2>منصة <span>B2B</span></h2>
+          <div class="version">v1.0.0 · متعدد التجار</div>
+        </div>
+      </div>
+
+      <div class="sidebar-user">
+        <div class="avatar" id="sidebarAvatar">أ</div>
+        <div class="user-info">
+          <div class="name" id="sidebarName">أحمد المدير</div>
+          <div class="role" id="sidebarRole">مدير المتجر</div>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav">
+        <div class="nav-section">الرئيسية</div>
+        <a class="nav-item active" data-page="dashboard" onclick="navigate('dashboard')">
+          <span class="nav-icon">📊</span> لوحة الإحصائيات
+        </a>
+        <a class="nav-item" data-page="products" onclick="navigate('products')">
+          <span class="nav-icon">📦</span> المنتجات
+        </a>
+        <a class="nav-item" data-page="orders" onclick="navigate('orders')">
+          <span class="nav-icon">🛒</span> الطلبات
+          <span class="badge" id="ordersBadge" style="display:none">0</span>
+        </a>
+        <a class="nav-item" data-page="customers" onclick="navigate('customers')">
+          <span class="nav-icon">👥</span> العملاء
+        </a>
+
+        <div class="nav-section">المعاملات</div>
+        <a class="nav-item" data-page="invoices" onclick="navigate('invoices')">
+          <span class="nav-icon">📄</span> الفواتير
+          <span class="badge" id="invoiceBadge" style="display:none">!</span>
+        </a>
+        <a class="nav-item" data-page="payments" onclick="navigate('payments')">
+          <span class="nav-icon">💳</span> المدفوعات
+        </a>
+        <a class="nav-item" data-page="shipping" onclick="navigate('shipping')">
+          <span class="nav-icon">🚚</span> الشحن والتتبع
+        </a>
+        <a class="nav-item" data-page="rfq" onclick="navigate('rfq')">
+          <span class="nav-icon">📋</span> عروض الأسعار
+          <span class="badge" id="rfqBadge" style="display:none">0</span>
+        </a>
+        <a class="nav-item" data-page="inventory" onclick="navigate('inventory')">
+          <span class="nav-icon">📦</span> المخزون
+          <span class="badge" id="stockBadge" style="display:none">!</span>
+        </a>
+
+        <div class="nav-section">التحليلات</div>
+        <a class="nav-item" data-page="reports" onclick="navigate('reports')">
+          <span class="nav-icon">📊</span> التقارير والإحصائيات
+        </a>
+
+        <div class="nav-section">الإعدادات</div>
+        <a class="nav-item" data-page="subscription" onclick="navigate('subscription')">
+          <span class="nav-icon">⭐</span> الباقة والاشتراك
+        </a>
+        <a class="nav-item" data-page="settings" onclick="navigate('settings')">
+          <span class="nav-icon">⚙️</span> الإعدادات
+        </a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="theme-toggle">
+          <div class="theme-toggle-btn" id="sidebarThemeToggle" onclick="toggleTheme()"></div>
+          <span class="theme-toggle-label">الوضع الليلي</span>
+        </div>
+        <a class="nav-item logout" onclick="logout()">
+          <span class="nav-icon">🚪</span> تسجيل الخروج
+        </a>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="menu-toggle" onclick="openSidebar()">☰</button>
+          <div>
+            <div class="page-title" id="pageTitle">لوحة الإحصائيات</div>
+            <div class="breadcrumb"><a href="#">الرئيسية</a> / <span id="breadcrumbCurrent">الإحصائيات</span></div>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <div class="topbar-search search-wrapper">
+            <input type="text" placeholder="بحث... (Ctrl+K)" id="globalSearch" oninput="handleSearch(this.value)" onfocus="openSearchDropdown()" autocomplete="off">
+            <span class="search-icon">🔍</span>
+            <div class="search-dropdown" id="searchDropdown"></div>
+          </div>
+          <button class="topbar-theme-toggle" id="topbarThemeToggle" onclick="toggleTheme()" title="تبديل الوضع الليلي">☀️</button>
+          <div class="notification-wrapper">
+            <button class="notification-btn" id="notificationBtn" title="الإشعارات" onclick="toggleNotifications()">
+              🔔
+              <span class="notification-dot" id="notifDot"></span>
+            </button>
+            <div class="notification-dropdown" id="notifDropdown">
+              <div class="noti-header">
+                <h4>الإشعارات</h4>
+                <button onclick="markAllRead()">تحديد الكل كمقروء</button>
+              </div>
+              <div class="noti-list" id="notifList"></div>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <div class="page-content">
+        <div id="toastContainer" class="toast-container"></div>
+
+        <!-- ==================== DASHBOARD PAGE ==================== -->
+        <div id="page-dashboard" class="page-section">
+          <!-- Welcome Banner -->
+          <div class="welcome-banner" id="welcomeBanner">
+            <h2 id="welcomeText">مرحباً، أحمد 👋</h2>
+            <p>إليك نظرة سريعة على أداء متجرك اليوم</p>
+          </div>
+
+          <div class="stats-grid" id="statsGrid">
+            <div class="stat-card" style="animation:slideInUp .4s ease .1s both">
+              <div class="stat-icon blue">📦</div>
+              <div class="stat-info">
+                <div class="stat-label">إجمالي المنتجات</div>
+                <div class="stat-value" id="statProducts">-</div>
+                <div class="stat-change up">↑ نشط</div>
+              </div>
+            </div>
+            <div class="stat-card" style="animation:slideInUp .4s ease .2s both">
+              <div class="stat-icon green">🛒</div>
+              <div class="stat-info">
+                <div class="stat-label">إجمالي الطلبات</div>
+                <div class="stat-value" id="statOrders">-</div>
+                <div class="stat-change up">↑ هذا الشهر</div>
+              </div>
+            </div>
+            <div class="stat-card" style="animation:slideInUp .4s ease .3s both">
+              <div class="stat-icon yellow">👥</div>
+              <div class="stat-info">
+                <div class="stat-label">العملاء النشطون</div>
+                <div class="stat-value" id="statCustomers">-</div>
+              </div>
+            </div>
+            <div class="stat-card" style="animation:slideInUp .4s ease .4s both">
+              <div class="stat-icon red">💰</div>
+              <div class="stat-info">
+                <div class="stat-label">الإيرادات</div>
+                <div class="stat-value" id="statRevenue">-</div>
+                <div class="stat-change up">↑ +12%</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card" style="margin-bottom:20px">
+            <div class="card-header"><h3>آخر الطلبات</h3></div>
+            <div class="card-body">
+              <div class="table-container">
+                <table class="data-table" id="recentOrdersTable">
+                  <thead><tr><th>رقم الطلب</th><th>العميل</th><th>الحالة</th><th>المبلغ</th><th>التاريخ</th></tr></thead>
+                  <tbody id="recentOrdersBody">
+                    <tr><td colspan="5">
+                      <div class="loading"><div class="spinner"></div></div>
+                    </td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header"><h3>إجراءات سريعة</h3></div>
+            <div class="card-body">
+              <div class="quick-actions">
+                <div class="quick-action" onclick="navigate('products')">
+                  <span class="qa-icon">📦</span>
+                  <h4>إضافة منتج</h4>
+                  <p>إضافة منتج جديد للمتجر</p>
+                </div>
+                <div class="quick-action" onclick="navigate('orders')">
+                  <span class="qa-icon">🛒</span>
+                  <h4>طلب جديد</h4>
+                  <p>إنشاء طلب لعميل</p>
+                </div>
+                <div class="quick-action" onclick="navigate('customers')">
+                  <span class="qa-icon">👥</span>
+                  <h4>إضافة عميل</h4>
+                  <p>تسجيل عميل جديد</p>
+                </div>
+                <div class="quick-action" onclick="navigate('reports')">
+                  <span class="qa-icon">📊</span>
+                  <h4>التقارير</h4>
+                  <p>عرض تقارير المبيعات</p>
+                </div>
+                <div class="quick-action" onclick="navigate('inventory')">
+                  <span class="qa-icon">📦</span>
+                  <h4>المخزون</h4>
+                  <p>إدارة مخزون المنتجات</p>
+                </div>
+                <div class="quick-action" onclick="showVendorInfo()">
+                  <span class="qa-icon">🔗</span>
+                  <h4>معلومات API</h4>
+                  <p>عرض مفاتيح الربط</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ==================== PRODUCTS PAGE ==================== -->
+        <div id="page-products" class="page-section" style="display:none">
+          <div class="section-header">
+            <h2 class="section-title">إدارة المنتجات</h2>
+            <div class="section-actions">
+              <div class="search-input-wrapper">
+                <input type="text" placeholder="بحث عن منتج..." id="productSearch" oninput="loadProducts()">
+                <span class="input-icon">🔍</span>
+              </div>
+              <button class="btn btn-primary" onclick="openProductModal()">+ إضافة منتج</button>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-body">
+              <div class="table-container">
+                <table class="data-table">
+                  <thead><tr><th>المنتج</th><th>SKU</th><th>الفئة</th><th>سعر البداية</th><th>الكمية الدنيا</th><th>الحالة</th><th></th></tr></thead>
+                  <tbody id="productsBody"><tr><td colspan="7"><div class="loading"><div class="spinner"></div></div></td></tr></tbody>
+                </table>
+              </div>
+              <div class="pagination" id="productsPagination"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ==================== ORDERS PAGE ==================== -->
+        <div id="page-orders" class="page-section" style="display:none">
+          <div class="section-header">
+            <h2 class="section-title">إدارة الطلبات</h2>
+            <div class="section-actions">
+              <select id="orderStatusFilter" class="filter-select" onchange="loadOrders()">
+                <option value="">جميع الحالات</option>
+                <option value="pending">قيد الانتظار</option>
+                <option value="confirmed">مؤكد</option>
+                <option value="processing">قيد المعالجة</option>
+                <option value="shipped">تم الشحن</option>
+                <option value="delivered">تم التوصيل</option>
+                <option value="cancelled">ملغي</option>
+              </select>
+              <button class="btn btn-primary" onclick="openOrderCreateModal()">+ طلب جديد</button>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-body">
+              <div class="table-container">
+                <table class="data-table">
+                  <thead><tr><th>رقم الطلب</th><th>العميل</th><th>المنتجات</th><th>الإجمالي</th><th>الحالة</th><th>الدفع</th><th>التاريخ</th><th></th></tr></thead>
+                  <tbody id="ordersBody"><tr><td colspan="8"><div class="loading"><div class="spinner"></div></div></td></tr></tbody>
+                </table>
+              </div>
+              <div class="pagination" id="ordersPagination"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ==================== CUSTOMERS PAGE ==================== -->
+        <div id="page-customers" class="page-section" style="display:none">
+          <div class="section-header">
+            <h2 class="section-title">إدارة العملاء</h2>
+            <div class="section-actions">
+              <div class="search-input-wrapper">
+                <input type="text" placeholder="بحث عن عميل..." id="customerSearch" oninput="loadCustomers()">
+                <span class="input-icon">🔍</span>
+              </div>
+              <button class="btn btn-primary" onclick="openCustomerModal()">+ إضافة عميل</button>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-body">
+              <div class="table-container">
+                <table class="data-table">
+                  <thead><tr><th>الشركة</th><th>البريد</th><th>الجوال</th><th>الحد الائتماني</th><th>شروط الدفع</th><th>الحالة</th><th>الطلبات</th><th></th></tr></thead>
+                  <tbody id="customersBody"><tr><td colspan="8"><div class="loading"><div class="spinner"></div></div></td></tr></tbody>
+                </table>
+              </div>
+              <div class="pagination" id="customersPagination"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ==================== SETTINGS PAGE ==================== -->
+        <div id="page-settings" class="page-section" style="display:none">
+          <div class="section-header">
+            <h2 class="section-title">إعدادات المتجر</h2>
+          </div>
+
+          <div class="card" style="margin-bottom:20px">
+            <div class="card-header"><h3>الملف الشخصي</h3></div>
+            <div class="card-body">
+              <div class="profile-info">
+                <div class="profile-avatar" id="settingsAvatar">أ</div>
+                <div><h3 id="settingsCompanyName">-</h3><p id="settingsEmail" style="color:var(--text-secondary);font-size:13px">-</p></div>
+              </div>
+              <form id="settingsForm">
+                <div class="form-row">
+                  <div class="form-group"><label>اسم الشركة</label><input type="text" id="setCompany"></div>
+                  <div class="form-group"><label>البريد الإلكتروني</label><input type="email" id="setEmail" readonly></div>
+                </div>
+                <div class="form-row">
+                  <div class="form-group"><label>رقم الجوال</label><input type="tel" id="setPhone"></div>
+                  <div class="form-group"><label>الموقع الإلكتروني</label><input type="url" id="setWebsite"></div>
+                </div>
+                <div class="form-row">
+                  <div class="form-group"><label>السجل التجاري</label><input type="text" id="setCR" readonly></div>
+                  <div class="form-group"><label>الرقم الضريبي</label><input type="text" id="setTax" readonly></div>
+                </div>
+                <button type="submit" class="btn btn-primary">حفظ التغييرات</button>
+              </form>
+            </div>
+          </div>
+
+          <div class="card" style="margin-bottom:20px">
+            <div class="card-header"><h3>مفاتيح API</h3></div>
+            <div class="card-body">
+              <div class="form-group"><label>مفتاح API</label><div style="display:flex;gap:8px"><input type="text" id="apiKeyDisplay" readonly style="flex:1;direction:ltr;text-align:left;font-family:monospace"><button class="btn btn-outline btn-sm" onclick="copyApiKey()">📋 نسخ</button><button class="btn btn-warning btn-sm" onclick="regenerateKey()">🔄 تجديد</button></div></div>
+              <div class="form-group"><label>Webhook Secret</label><input type="text" id="webhookSecretDisplay" readonly style="direction:ltr;text-align:left;font-family:monospace"></div>
+              <p style="font-size:12px;color:var(--text-secondary);margin-top:8px">استخدم مفتاح API للربط مع n8n workflows والخدمات الخارجية</p>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header"><h3>معلومات المنصة</h3></div>
+            <div class="card-body">
+              <table class="data-table">
+                <tr><td style="font-weight:700;color:var(--text-secondary)">النسخة</td><td>v1.0.0</td></tr>
+                <tr><td style="font-weight:700;color:var(--text-secondary)">حالة المتجر</td><td><span class="status-badge status-active" id="vendorStatus">نشط</span></td></tr>
+                <tr><td style="font-weight:700;color:var(--text-secondary)">نسبة عمولة المنصة</td><td id="commissionRate">-</td></tr>
+                <tr><td style="font-weight:700;color:var(--text-secondary)">تاريخ التسجيل</td><td id="vendorDate">-</td></tr>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- ==================== INVOICES PAGE ==================== -->
+        <div id="page-invoices" class="page-section" style="display:none">
+          <div class="section-header">
+            <h2 class="section-title">الفواتير الإلكترونية (ZATCA)</h2>
+            <div class="section-actions">
+              <button class="btn btn-primary" onclick="loadInvoices()">🔄 تحديث</button>
+            </div>
+          </div>
+          <div class="card" style="margin-bottom:20px">
+            <div class="card-body">
+              <div class="table-container">
+                <table class="data-table">
+                  <thead><tr><th>رقم الفاتورة</th><th>الطلب</th><th>الإجمالي مع الضريبة</th><th>الضريبة 15%</th><th>الحالة</th><th>ZATCA</th><th></th></tr></thead>
+                  <tbody id="invoicesBody"><tr><td colspan="7"><div class="loading"><div class="spinner"></div></div></td></tr></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ==================== PAYMENTS PAGE ==================== -->
+        <div id="page-payments" class="page-section" style="display:none">
+          <div class="section-header">
+            <h2 class="section-title">المدفوعات</h2>
+            <div class="section-actions">
+              <button class="btn btn-primary" onclick="openPaymentModal()">+ تسجيل دفعة</button>
+            </div>
+          </div>
+          <div class="stats-grid" style="margin-bottom:18px">
+            <div class="stat-card">
+              <div class="stat-icon green">💳</div>
+              <div class="stat-info"><div class="stat-label">Mada</div><div class="stat-value" id="payMadaCount">0</div></div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-icon blue">📱</div>
+              <div class="stat-info"><div class="stat-label">STC Pay</div><div class="stat-value" id="payStcCount">0</div></div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-icon yellow">🏦</div>
+              <div class="stat-info"><div class="stat-label">تحويل بنكي</div><div class="stat-value" id="payBankCount">0</div></div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-icon red">💰</div>
+              <div class="stat-info"><div class="stat-label">إجمالي المدفوعات</div><div class="stat-value" id="payTotal">0 SAR</div></div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-body">
+              <div class="table-container">
+                <table class="data-table">
+                  <thead><tr><th>المرجع</th><th>الطلب</th><th>المبلغ</th><th>طريقة الدفع</th><th>الحالة</th><th>التاريخ</th></tr></thead>
+                  <tbody id="paymentsBody"><tr><td colspan="6"><div class="loading"><div class="spinner"></div></div></td></tr></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ==================== SHIPPING PAGE ==================== -->
+        <div id="page-shipping" class="page-section" style="display:none">
+          <div class="section-header">
+            <h2 class="section-title">الشحن والتتبع</h2>
+            <div class="section-actions">
+              <select id="shippingCarrierFilter" class="filter-select" onchange="loadShipments()">
+                <option value="">جميع شركات الشحن</option>
+                <option value="SMSA">SMSA</option>
+                <option value="Aramex">Aramex</option>
+                <option value="SPL">البريد السعودي</option>
+              </select>
+              <button class="btn btn-primary" onclick="openShipmentModal()">+ شحنة جديدة</button>
+            </div>
+          </div>
+          <div class="carrier-cards">
+            <div class="carrier-card"><span class="carrier-icon">📦</span><div class="carrier-name">SMSA Express</div><div class="carrier-days">1-3 أيام</div></div>
+            <div class="carrier-card"><span class="carrier-icon">🚚</span><div class="carrier-name">Aramex</div><div class="carrier-days">2-5 أيام</div></div>
+            <div class="carrier-card"><span class="carrier-icon">🏤</span><div class="carrier-name">البريد السعودي SPL</div><div class="carrier-days">3-7 أيام</div></div>
+          </div>
+          <div class="card">
+            <div class="card-body">
+              <div class="table-container">
+                <table class="data-table">
+                  <thead><tr><th>رقم التتبع</th><th>الطلب</th><th>الشركة</th><th>الحالة</th><th>التوصيل المتوقع</th><th>آخر حدث</th><th></th></tr></thead>
+                  <tbody id="shipmentsBody"><tr><td colspan="7"><div class="loading"><div class="spinner"></div></div></td></tr></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ==================== RFQ PAGE ==================== -->
+        <div id="page-rfq" class="page-section" style="display:none">
+          <div class="section-header">
+            <h2 class="section-title">عروض الأسعار (RFQ)</h2>
+          </div>
+          <div class="card">
+            <div class="card-body">
+              <div class="table-container">
+                <table class="data-table">
+                  <thead><tr><th>العميل</th><th>المنتجات المطلوبة</th><th>الحالة</th><th>التاريخ</th><th></th></tr></thead>
+                  <tbody id="rfqBody"><tr><td colspan="5"><div class="loading"><div class="spinner"></div></div></td></tr></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ==================== INVENTORY PAGE ==================== -->
+        <div id="page-inventory" class="page-section" style="display:none">
+          <div class="section-header">
+            <h2 class="section-title">إدارة المخزون</h2>
+            <div class="section-actions">
+              <button class="btn btn-outline" onclick="showStockAlerts()">⚠️ تنبيهات النفاد</button>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-body">
+              <div class="table-container">
+                <table class="data-table">
+                  <thead><tr><th>المنتج</th><th>الكمية المتوفرة</th><th>حد التنبيه</th><th>الحالة</th><th>الموقع</th><th></th></tr></thead>
+                  <tbody id="inventoryBody"><tr><td colspan="6"><div class="loading"><div class="spinner"></div></div></td></tr></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ==================== REPORTS PAGE ==================== -->
+        <div id="page-reports" class="page-section" style="display:none">
+          <div class="section-header">
+            <h2 class="section-title">التقارير والإحصائيات</h2>
+            <div class="section-actions">
+              <button class="btn btn-outline" onclick="exportPDF()">📄 تصدير PDF</button>
+              <button class="btn btn-outline" onclick="exportExcel()">📊 تصدير Excel</button>
+            </div>
+          </div>
+          <div class="stats-grid">
+            <div class="stat-card">
+              <div class="stat-icon purple">📊</div>
+              <div class="stat-info"><div class="stat-label">متوسط قيمة الطلب</div><div class="stat-value" id="reportAvgOrder">0 SAR</div></div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-icon teal">✅</div>
+              <div class="stat-info"><div class="stat-label">الطلبات المكتملة</div><div class="stat-value" id="reportCompleted">0</div></div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-icon yellow">⏳</div>
+              <div class="stat-info"><div class="stat-label">الطلبات المعلقة</div><div class="stat-value" id="reportPending">0</div></div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-icon red">📈</div>
+              <div class="stat-info"><div class="stat-label">إجمالي الإيرادات</div><div class="stat-value" id="reportRevenue">0 SAR</div></div>
+            </div>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:18px">
+            <div class="card">
+              <div class="card-header"><h3>المبيعات الشهرية</h3></div>
+              <div class="card-body">
+                <div class="chart-bar-group" id="salesChartContainer"></div>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-header"><h3>أفضل المنتجات</h3></div>
+              <div class="card-body" id="topProductsBody"><div class="loading"><div class="spinner"></div></div></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ==================== SUBSCRIPTION PAGE ==================== -->
+        <div id="page-subscription" class="page-section" style="display:none">
+          <div class="section-header"><h2 class="section-title">الباقة والاشتراك</h2></div>
+          <div id="currentPlanBanner" style="margin-bottom:20px"></div>
+          <div class="plans-grid" id="plansContainer"></div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- ==================== PRODUCT MODAL ==================== -->
+  <div class="modal-overlay" id="productModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 class="modal-title" id="productModalTitle">إضافة منتج</h3>
+        <button class="modal-close" onclick="closeModal('productModal')">✕</button>
+      </div>
+      <form id="productForm">
+        <div class="modal-body">
+          <div class="form-row">
+            <div class="form-group"><label>اسم المنتج (عربي) *</label><input type="text" id="prodNameAr" required></div>
+            <div class="form-group"><label>اسم المنتج (إنجليزي)</label><input type="text" id="prodNameEn"></div>
+          </div>
+          <div class="form-row">
+            <div class="form-group"><label>SKU (رمز المنتج)</label><input type="text" id="prodSku"></div>
+            <div class="form-group"><label>الفئة</label><input type="text" id="prodCategory" placeholder="إلكترونيات"></div>
+          </div>
+          <div class="form-row">
+            <div class="form-group"><label>الوحدة</label><select id="prodUnit"><option value="piece">قطعة</option><option value="box">كرتونة</option><option value="kg">كيلو</option><option value="meter">متر</option></select></div>
+            <div class="form-group"><label>أقل كمية للطلب</label><input type="number" id="prodMinQty" value="1" min="1"></div>
+          </div>
+          <div class="form-group"><label>الوصف (عربي)</label><textarea id="prodDescAr" rows="3"></textarea></div>
+          <button type="button" class="btn btn-outline btn-sm" onclick="addPricingTier()" style="margin-bottom:12px">+ إضافة شريحة سعرية</button>
+          <div id="pricingTiersContainer"></div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" onclick="closeModal('productModal')">إلغاء</button>
+          <button type="submit" class="btn btn-primary">حفظ المنتج</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== CUSTOMER MODAL ==================== -->
+  <div class="modal-overlay" id="customerModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 class="modal-title">إضافة عميل</h3>
+        <button class="modal-close" onclick="closeModal('customerModal')">✕</button>
+      </div>
+      <form id="customerForm">
+        <div class="modal-body">
+          <div class="form-row">
+            <div class="form-group"><label>اسم الشركة *</label><input type="text" id="custCompany" required></div>
+            <div class="form-group"><label>البريد الإلكتروني *</label><input type="email" id="custEmail" required></div>
+          </div>
+          <div class="form-row">
+            <div class="form-group"><label>رقم الجوال</label><input type="tel" id="custPhone"></div>
+            <div class="form-group"><label>الرقم الضريبي</label><input type="text" id="custTax"></div>
+          </div>
+          <div class="form-row">
+            <div class="form-group"><label>الحد الائتماني</label><input type="number" id="custCredit" value="0"></div>
+            <div class="form-group"><label>شروط الدفع</label><select id="custTerms"><option value="net30">Net 30</option><option value="net15">Net 15</option><option value="net60">Net 60</option><option value="prepaid">دفع مقدم</option></select></div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" onclick="closeModal('customerModal')">إلغاء</button>
+          <button type="submit" class="btn btn-primary">إضافة العميل</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== ORDER DETAIL MODAL ==================== -->
+  <div class="modal-overlay" id="orderModal">
+    <div class="modal" style="max-width:700px">
+      <div class="modal-header">
+        <h3 class="modal-title">تفاصيل الطلب</h3>
+        <button class="modal-close" onclick="closeModal('orderModal')">✕</button>
+      </div>
+      <div class="modal-body" id="orderDetailBody">جاري التحميل...</div>
+    </div>
+  </div>
+
+  <!-- ==================== RFQ RESPONSE MODAL ==================== -->
+  <div class="modal-overlay" id="rfqModal">
+    <div class="modal" style="max-width:600px">
+      <div class="modal-header"><h3 class="modal-title">الرد على عرض السعر</h3><button class="modal-close" onclick="closeModal('rfqModal')">✕</button></div>
+      <div class="modal-body" id="rfqModalBody">جاري التحميل...</div>
+    </div>
+  </div>
+
+  <!-- ==================== SHIPMENT CREATE MODAL ==================== -->
+  <div class="modal-overlay" id="shipmentModal">
+    <div class="modal" style="max-width:500px">
+      <div class="modal-header"><h3 class="modal-title">إنشاء شحنة جديدة</h3><button class="modal-close" onclick="closeModal('shipmentModal')">✕</button></div>
+      <div class="modal-body">
+        <div class="form-group"><label>الطلب</label><select id="shipOrderSelect" class="filter-select" style="width:100%"></select></div>
+        <div class="form-group"><label>شركة الشحن</label><select id="shipCarrierSelect" class="filter-select" style="width:100%"><option value="SMSA">SMSA Express</option><option value="Aramex">Aramex</option><option value="SPL">البريد السعودي SPL</option></select></div>
+        <button class="btn btn-primary btn-block" onclick="createShipment()">إنشاء الشحنة</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== SHIPMENT TRACKING MODAL ==================== -->
+  <div class="modal-overlay" id="trackingModal">
+    <div class="modal" style="max-width:500px">
+      <div class="modal-header"><h3 class="modal-title">تفاصيل التتبع</h3><button class="modal-close" onclick="closeModal('trackingModal')">✕</button></div>
+      <div class="modal-body" id="trackingModalBody">جاري التحميل...</div>
+    </div>
+  </div>
+
+  <!-- ==================== INVOICE DETAIL MODAL ==================== -->
+  <div class="modal-overlay" id="invoiceModal">
+    <div class="modal" style="max-width:600px">
+      <div class="modal-header"><h3 class="modal-title">فاتورة ضريبية</h3><button class="modal-close" onclick="closeModal('invoiceModal')">✕</button></div>
+      <div class="modal-body" id="invoiceModalBody">جاري التحميل...</div>
+    </div>
+  </div>
+
+  <!-- ==================== PAYMENT MODAL ==================== -->
+  <div class="modal-overlay" id="paymentModal">
+    <div class="modal" style="max-width:500px">
+      <div class="modal-header"><h3 class="modal-title">تسجيل دفعة</h3><button class="modal-close" onclick="closeModal('paymentModal')">✕</button></div>
+      <div class="modal-body">
+        <div class="form-group"><label>الطلب</label><select id="payOrderSelect" class="filter-select" style="width:100%"></select></div>
+        <div class="form-group"><label>طريقة الدفع</label><select id="payMethodSelect" class="filter-select" style="width:100%"><option value="mada">💳 Mada</option><option value="stcpay">📱 STC Pay</option><option value="bank_transfer">🏦 تحويل بنكي</option></select></div>
+        <button class="btn btn-success btn-block" onclick="processPayment()">تأكيد الدفع</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== STOCK ADJUST MODAL ==================== -->
+  <div class="modal-overlay" id="stockModal">
+    <div class="modal" style="max-width:450px">
+      <div class="modal-header"><h3 class="modal-title">تعديل المخزون</h3><button class="modal-close" onclick="closeModal('stockModal')">✕</button></div>
+      <div class="modal-body">
+        <div class="form-group"><label>المنتج</label><input type="text" id="stockProductName" readonly style="background:var(--surface-hover)"></div>
+        <div class="form-row">
+          <div class="form-group"><label>النوع</label><select id="stockType" class="filter-select" style="width:100%"><option value="in">إضافة (وارد)</option><option value="out">صرف (صادر)</option></select></div>
+          <div class="form-group"><label>الكمية</label><input type="number" id="stockQty" value="1" min="1"></div>
+        </div>
+        <div class="form-group"><label>ملاحظة</label><input type="text" id="stockNote" placeholder="سبب التعديل"></div>
+        <button class="btn btn-primary btn-block" onclick="confirmStockAdjust()">تأكيد</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== STOCK ALERTS MODAL ==================== -->
+  <div class="modal-overlay" id="stockAlertsModal">
+    <div class="modal" style="max-width:500px">
+      <div class="modal-header"><h3 class="modal-title">⚠️ تنبيهات نفاد المخزون</h3><button class="modal-close" onclick="closeModal('stockAlertsModal')">✕</button></div>
+      <div class="modal-body" id="stockAlertsBody"></div>
+    </div>
+  </div>
+
+  <!-- ==================== VENDOR INFO MODAL ==================== -->
+  <div class="modal-overlay" id="vendorInfoModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 class="modal-title">معلومات المتجر و API</h3>
+        <button class="modal-close" onclick="closeModal('vendorInfoModal')">✕</button>
+      </div>
+      <div class="modal-body" id="vendorInfoBody">جاري التحميل...</div>
+    </div>
+  </div>
+
+  <script src="js/mock-api.js"></script>
+  <script src="js/mock-features.js"></script>
+  <script src="js/features.js"></script>
+  <script src="js/app.js"></script>
+  <script>
+    // Loading screen
+    window.addEventListener('load', function() {
+      setTimeout(function() {
+        var ls = document.getElementById('loadingScreen');
+        ls.classList.add('hidden');
+        document.getElementById('dashboardRoot').style.opacity = '1';
+      }, 800);
+    });
+
+    // Theme toggle
+    function toggleTheme() {
+      var root = document.documentElement;
+      var isDark = root.getAttribute('data-theme') === 'dark';
+      root.setAttribute('data-theme', isDark ? '' : 'dark');
+      localStorage.setItem('b2b_theme', isDark ? 'light' : 'dark');
+      updateThemeButtons(!isDark);
+    }
+
+    function updateThemeButtons(isDark) {
+      var btn1 = document.getElementById('sidebarThemeToggle');
+      var btn2 = document.getElementById('topbarThemeToggle');
+      if (btn1) btn1.classList.toggle('active', isDark);
+      if (btn2) btn2.textContent = isDark ? '🌙' : '☀️';
+    }
+
+    // Load saved theme
+    (function() {
+      var saved = localStorage.getItem('b2b_theme');
+      if (saved === 'dark') {
+        document.documentElement.setAttribute('data-theme', 'dark');
+        setTimeout(function() { updateThemeButtons(true); }, 100);
+      }
+    })();
+  </script>
+</body>
+</html>
