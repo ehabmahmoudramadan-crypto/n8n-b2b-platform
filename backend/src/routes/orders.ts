@@ -61,6 +61,10 @@ orderRoutes.get('/:orderId', authenticate, asyncHandler(async (req, res) => {
 
   if (!order) throw new AppError(404, 'Order not found', 'ORDER_NOT_FOUND');
 
+  if (req.user?.role !== 'superadmin' && order.vendorId !== req.user!.vendorId) {
+    throw new AppError(403, 'Access denied to this resource', 'TENANT_MISMATCH');
+  }
+
   res.json({ status: 'success', data: order });
 }));
 
