@@ -1,0 +1,345 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum VendorStatus {
+  pending
+  active
+  suspended
+  rejected
+}
+
+enum VendorTier {
+  basic
+  premium
+  enterprise
+}
+
+enum OrderStatus {
+  pending
+  confirmed
+  processing
+  shipped
+  delivered
+  cancelled
+  returned
+}
+
+enum PaymentStatus {
+  unpaid
+  paid
+  refunded
+  failed
+}
+
+model Platform {
+  id        String   @id @default(uuid()) @db.Uuid
+  name      String
+  slug      String   @unique
+  domain    String?
+  settings  Json     @default("{}")
+  isActive  Boolean  @default(true) @map("is_active")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  vendors   Vendor[]
+
+  @@map("platforms")
+}
+
+model Vendor {
+  id                   String       @id @default(uuid()) @db.Uuid
+  platformId           String       @map("platform_id") @db.Uuid
+  companyName          String       @map("company_name")
+  commercialRegistration String?    @map("commercial_registration")
+  taxNumber            String?      @map("tax_number")
+  email                String       @unique
+  phone                String?
+  website              String?
+  logoUrl              String?      @map("logo_url")
+  status               VendorStatus @default(pending)
+  tier                 VendorTier   @default(basic)
+  settings             Json         @default("{}")
+  metadata             Json         @default("{}")
+  n8nWorkflowId        String?      @map("n8n_workflow_id")
+  apiKey               String?      @unique @map("api_key")
+  webhookSecret        String?      @map("webhook_secret")
+  commissionRate       Decimal      @default(0.00) @map("commission_rate") @db.Decimal(5, 2)
+  createdAt            DateTime     @default(now()) @map("created_at")
+  updatedAt            DateTime     @updatedAt @map("updated_at")
+
+  platform       Platform       @relation(fields: [platformId], references: [id], onDelete: Cascade)
+  users          VendorUser[]
+  products       Product[]
+  customers      Customer[]
+  orders         Order[]
+  invoices       Invoice[]
+  workflowLogs   WorkflowLog[]
+  commissionLogs CommissionLog[]
+  notifications  Notification[]
+  categories     Category[]
+  addresses      Address[]
+
+  @@map("vendors")
+}
+
+model VendorUser {
+  id           String   @id @default(uuid()) @db.Uuid
+  vendorId     String   @map("vendor_id") @db.Uuid
+  email        String
+  passwordHash String   @map("password_hash")
+  fullName     String?  @map("full_name")
+  role         String   @default("admin")
+  isActive     Boolean  @default(true) @map("is_active")
+  lastLogin    DateTime? @map("last_login")
+  permissions  Json     @default("[]")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  vendor Vendor @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+
+  @@unique([vendorId, email])
+  @@map("vendor_users")
+}
+
+model Category {
+  id         String    @id @default(uuid()) @db.Uuid
+  platformId String    @map("platform_id") @db.Uuid
+  vendorId   String    @map("vendor_id") @db.Uuid
+  parentId   String?   @map("parent_id") @db.Uuid
+  nameAr     String?   @map("name_ar")
+  nameEn     String?   @map("name_en")
+  slug       String?
+  icon       String?
+  sortOrder  Int       @default(0) @map("sort_order")
+  isActive   Boolean   @default(true) @map("is_active")
+  createdAt  DateTime  @default(now()) @map("created_at")
+
+  platform Platform   @relation(fields: [platformId], references: [id], onDelete: Cascade)
+  vendor   Vendor     @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  parent   Category?  @relation("CategoryParent", fields: [parentId], references: [id])
+  children Category[] @relation("CategoryParent")
+  products Product[]
+
+  @@map("categories")
+}
+
+model Product {
+  id           String   @id @default(uuid()) @db.Uuid
+  vendorId     String   @map("vendor_id") @db.Uuid
+  categoryId   String?  @map("category_id") @db.Uuid
+  sku          String?  @unique
+  nameAr       String   @map("name_ar") @db.VarChar(500)
+  nameEn       String?  @map("name_en") @db.VarChar(500)
+  descriptionAr String? @map("description_ar")
+  descriptionEn String? @map("description_en")
+  images       Json     @default("[]")
+  attributes   Json     @default("{}")
+  variants     Json     @default("[]")
+  unit         String   @default("piece")
+  minOrderQty  Int      @default(1) @map("min_order_qty")
+  maxOrderQty  Int?     @map("max_order_qty")
+  isActive     Boolean  @default(true) @map("is_active")
+  isFeatured   Boolean  @default(false) @map("is_featured")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  vendor       Vendor       @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  category     Category?    @relation(fields: [categoryId], references: [id])
+  pricingTiers PricingTier[]
+  orderItems   OrderItem[]
+
+  @@map("products")
+}
+
+model PricingTier {
+  id         String   @id @default(uuid()) @db.Uuid
+  productId  String   @map("product_id") @db.Uuid
+  tierName   String   @map("tier_name")
+  minQty     Int      @default(1) @map("min_qty")
+  maxQty     Int?     @map("max_qty")
+  unitPrice  Decimal  @map("unit_price") @db.Decimal(12, 2)
+  currency   String   @default("SAR")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@map("pricing_tiers")
+}
+
+model Customer {
+  id           String   @id @default(uuid()) @db.Uuid
+  vendorId     String   @map("vendor_id") @db.Uuid
+  companyName  String   @map("company_name")
+  email        String
+  phone        String?
+  taxNumber    String?  @map("tax_number")
+  creditLimit  Decimal  @default(0) @map("credit_limit") @db.Decimal(12, 2)
+  paymentTerms String   @default("net30") @map("payment_terms")
+  priceTier    String   @default("retail") @map("price_tier")
+  status       String   @default("active")
+  metadata     Json     @default("{}")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  vendor      Vendor      @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  orders      Order[]
+  invoices    Invoice[]
+  addresses   Address[]
+  notifications Notification[]
+
+  @@unique([vendorId, email])
+  @@map("customers")
+}
+
+model Address {
+  id         String   @id @default(uuid()) @db.Uuid
+  customerId String?  @map("customer_id") @db.Uuid
+  vendorId   String?  @map("vendor_id") @db.Uuid
+  type       String   @default("shipping")
+  label      String?
+  street     String?  @db.VarChar(500)
+  city       String?
+  state      String?
+  postalCode String?  @map("postal_code")
+  country    String   @default("Saudi Arabia")
+  phone      String?
+  isDefault  Boolean  @default(false) @map("is_default")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  customer Customer? @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  vendor   Vendor?   @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+
+  @@map("addresses")
+}
+
+model Order {
+  id                  String        @id @default(uuid()) @db.Uuid
+  orderNumber         String        @unique @map("order_number") @db.VarChar(50)
+  vendorId            String        @map("vendor_id") @db.Uuid
+  customerId          String?       @map("customer_id") @db.Uuid
+  status              OrderStatus   @default(pending)
+  subtotal            Decimal       @db.Decimal(12, 2)
+  discountTotal       Decimal       @default(0) @map("discount_total") @db.Decimal(12, 2)
+  taxTotal            Decimal       @default(0) @map("tax_total") @db.Decimal(12, 2)
+  shippingTotal       Decimal       @default(0) @map("shipping_total") @db.Decimal(12, 2)
+  grandTotal          Decimal       @map("grand_total") @db.Decimal(12, 2)
+  currency            String        @default("SAR")
+  paymentStatus       PaymentStatus @default(unpaid) @map("payment_status")
+  paymentMethod       String?       @map("payment_method")
+  paymentRef          String?       @map("payment_ref")
+  shippingMethod      String?       @map("shipping_method")
+  notes               String?       @db.Text
+  metadata            Json          @default("{}")
+  n8nWebhookTriggered Boolean       @default(false) @map("n8n_webhook_triggered")
+  createdAt           DateTime      @default(now()) @map("created_at")
+  updatedAt           DateTime      @updatedAt @map("updated_at")
+
+  vendor         Vendor          @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  customer       Customer?       @relation(fields: [customerId], references: [id])
+  items          OrderItem[]
+  invoices       Invoice[]
+  commissionLogs CommissionLog[]
+
+  @@map("orders")
+}
+
+model OrderItem {
+  id         String   @id @default(uuid()) @db.Uuid
+  orderId    String   @map("order_id") @db.Uuid
+  productId  String?  @map("product_id") @db.Uuid
+  sku        String?  @db.VarChar(100)
+  nameAr     String?  @map("name_ar") @db.VarChar(500)
+  quantity   Int
+  unitPrice  Decimal  @map("unit_price") @db.Decimal(12, 2)
+  totalPrice Decimal  @map("total_price") @db.Decimal(12, 2)
+  attributes Json     @default("{}")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  order   Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product Product? @relation(fields: [productId], references: [id])
+
+  @@map("order_items")
+}
+
+model Invoice {
+  id               String   @id @default(uuid()) @db.Uuid
+  invoiceNumber    String   @unique @map("invoice_number") @db.VarChar(50)
+  orderId          String?  @map("order_id") @db.Uuid
+  vendorId         String   @map("vendor_id") @db.Uuid
+  customerId       String?  @map("customer_id") @db.Uuid
+  total            Decimal  @db.Decimal(12, 2)
+  taxAmount        Decimal  @default(0) @map("tax_amount") @db.Decimal(12, 2)
+  totalWithTax     Decimal  @map("total_with_tax") @db.Decimal(12, 2)
+  status           String   @default("draft")
+  dueDate          DateTime? @map("due_date") @db.Date
+  paidAt           DateTime? @map("paid_at")
+  zakatCertificate Boolean  @default(false) @map("zakat_certificate")
+  invoiceUrl       String?  @map("invoice_url")
+  createdAt        DateTime @default(now()) @map("created_at")
+
+  order          Order?          @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  vendor         Vendor          @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  customer       Customer?       @relation(fields: [customerId], references: [id])
+  commissionLogs CommissionLog[]
+
+  @@map("invoices")
+}
+
+model WorkflowLog {
+  id              String   @id @default(uuid()) @db.Uuid
+  vendorId        String   @map("vendor_id") @db.Uuid
+  n8nExecutionId  String?  @map("n8n_execution_id")
+  workflowName    String?  @map("workflow_name")
+  triggerType     String?  @map("trigger_type")
+  status          String?
+  inputData       Json?    @map("input_data")
+  outputData      Json?    @map("output_data")
+  errorMessage    String?  @map("error_message") @db.Text
+  executionTimeMs Int?     @map("execution_time_ms")
+  createdAt       DateTime @default(now()) @map("created_at")
+
+  vendor Vendor @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+
+  @@map("workflow_logs")
+}
+
+model CommissionLog {
+  id               String   @id @default(uuid()) @db.Uuid
+  vendorId         String   @map("vendor_id") @db.Uuid
+  orderId          String?  @map("order_id") @db.Uuid
+  invoiceId        String?  @map("invoice_id") @db.Uuid
+  commissionRate   Decimal  @map("commission_rate") @db.Decimal(5, 2)
+  commissionAmount Decimal  @map("commission_amount") @db.Decimal(12, 2)
+  status           String   @default("pending")
+  paidAt           DateTime? @map("paid_at")
+  createdAt        DateTime @default(now()) @map("created_at")
+
+  vendor  Vendor   @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  order   Order?   @relation(fields: [orderId], references: [id])
+  invoice Invoice? @relation(fields: [invoiceId], references: [id])
+
+  @@map("commission_logs")
+}
+
+model Notification {
+  id         String   @id @default(uuid()) @db.Uuid
+  vendorId   String?  @map("vendor_id") @db.Uuid
+  customerId String?  @map("customer_id") @db.Uuid
+  type       String?
+  title      String?  @db.VarChar(255)
+  body       String?  @db.Text
+  channel    String   @default("email")
+  status     String   @default("pending")
+  sentAt     DateTime? @map("sent_at")
+  metadata   Json     @default("{}")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  vendor   Vendor?   @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  customer Customer? @relation(fields: [customerId], references: [id])
+
+  @@map("notifications")
+}
