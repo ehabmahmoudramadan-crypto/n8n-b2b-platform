@@ -27,9 +27,14 @@ authRoutes.post('/register', asyncHandler(async (req, res) => {
 
   const passwordHash = await bcrypt.hash(password, 12);
 
+  const platform = await prisma.platform.findFirst();
+  if (!platform) {
+    throw new AppError(503, 'Platform not initialized. Run the database seed first.', 'PLATFORM_NOT_INITIALIZED');
+  }
+
   const vendor = await prisma.vendor.create({
     data: {
-      platformId: (await prisma.platform.findFirst())!.id,
+      platformId: platform.id,
       companyName,
       email,
       commercialRegistration,
